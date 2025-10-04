@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Deck Crawler - Elemental Roguelike</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #eee;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .game-container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            font-size: 3em;
+            color: #ff6b6b;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+            margin-bottom: 10px;
+        }
+
+        .game-info {
+            display: flex;
+            justify-content: space-around;
+            background: rgba(0,0,0,0.3);
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .stat {
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            color: #aaa;
+        }
+
+        .stat-value {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #4ecdc4;
+        }
+
+        .combat-area {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .player-area, .enemy-area {
+            background: rgba(0,0,0,0.4);
+            padding: 20px;
+            border-radius: 10px;
+            border: 2px solid rgba(255,255,255,0.1);
+        }
+
+        .enemy-area {
+            text-align: right;
+        }
+
+        .character-name {
+            font-size: 1.5em;
+            margin-bottom: 10px;
+            color: #ff6b6b;
+        }
+
+        .health-bar {
+            background: #333;
+            height: 30px;
+            border-radius: 15px;
+            overflow: hidden;
+            margin: 10px 0;
+            position: relative;
+        }
+
+        .health-fill {
+            background: linear-gradient(90deg, #e74c3c, #c0392b);
+            height: 100%;
+            transition: width 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .health-text {
+            position: absolute;
+            width: 100%;
+            text-align: center;
+            line-height: 30px;
+            font-weight: bold;
+            color: white;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.8);
+        }
+
+        .block-display {
+            display: inline-block;
+            background: #3498db;
+            padding: 5px 15px;
+            border-radius: 5px;
+            margin-top: 5px;
+        }
+
+        .intent {
+            background: rgba(231, 76, 60, 0.3);
+            padding: 10px;
+            border-radius: 5px;
+            margin-top: 10px;
+            border: 1px solid #e74c3c;
+        }
+
+        .hand {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+
+        .card {
+            width: 180px;
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            border: 2px solid #ecf0f1;
+            border-radius: 10px;
+            padding: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.5);
+            border-color: #f39c12;
+        }
+
+        .card.disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .card.disabled:hover {
+            transform: none;
+        }
+
+        .card-cost {
+            position: absolute;
+            top: -10px;
+            left: -10px;
+            width: 35px;
+            height: 35px;
+            background: #3498db;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.2em;
+            border: 2px solid white;
+        }
+
+        .card-element {
+            text-align: center;
+            font-size: 0.8em;
+            text-transform: uppercase;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .element-fire { color: #e74c3c; }
+        .element-ice { color: #3498db; }
+        .element-lightning { color: #f1c40f; }
+        .element-nature { color: #2ecc71; }
+        .element-shadow { color: #9b59b6; }
+
+        .card-name {
+            font-size: 1.1em;
+            font-weight: bold;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+
+        .card-description {
+            font-size: 0.85em;
+            color: #bdc3c7;
+            text-align: center;
+        }
+
+        .controls {
+            text-align: center;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.1em;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 5px;
+        }
+
+        .btn:hover {
+            background: linear-gradient(135deg, #c0392b, #a93226);
+            transform: scale(1.05);
+        }
+
+        .btn:disabled {
+            background: #555;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .message {
+            background: rgba(0,0,0,0.5);
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+            min-height: 60px;
+            max-height: 120px;
+            overflow-y: auto;
+        }
+
+        .message-line {
+            margin: 5px 0;
+        }
+
+        .combo-notification {
+            color: #f39c12;
+            font-weight: bold;
+            animation: pulse 0.5s;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .rewards {
+            background: rgba(0,0,0,0.6);
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+
+        .reward-cards {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin-top: 15px;
+        }
+
+        .game-over {
+            text-align: center;
+            background: rgba(0,0,0,0.8);
+            padding: 40px;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+
+        .game-over h2 {
+            font-size: 2.5em;
+            color: #e74c3c;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <header>
+            <h1>⚔️ DECK CRAWLER ⚔️</h1>
+            <p>An Elemental Roguelike Card Game</p>
+        </header>
+
+        <div class="game-info">
+            <div class="stat">
+                <div class="stat-label">Floor</div>
+                <div class="stat-value" id="floor">1</div>
+            </div>
+            <div class="stat">
+                <div class="stat-label">Gold</div>
+                <div class="stat-value" id="gold">100</div>
+            </div>
+            <div class="stat">
+                <div class="stat-label">Energy</div>
+                <div class="stat-value"><span id="energy">3</span>/<span id="max-energy">3</span></div>
+            </div>
+        </div>
+
+        <div id="game-screen">
+            <div class="combat-area">
+                <div class="player-area">
+                    <div class="character-name">Hero</div>
+                    <div class="health-bar">
+                        <div class="health-fill" id="player-health-fill" style="width: 100%"></div>
+                        <div class="health-text"><span id="player-hp">75</span>/<span id="player-max-hp">75</span></div>
+                    </div>
+                    <div class="block-display">🛡️ Block: <span id="player-block">0</span></div>
+                </div>
+
+                <div class="enemy-area">
+                    <div class="character-name" id="enemy-name">Goblin Scout</div>
+                    <div class="health-bar">
+                        <div class="health-fill" id="enemy-health-fill" style="width: 100%"></div>
+                        <div class="health-text"><span id="enemy-hp">35</span>/<span id="enemy-max-hp">35</span></div>
+                    </div>
+                    <div class="block-display">🛡️ Block: <span id="enemy-block">0</span></div>
+                    <div class="intent" id="enemy-intent">
+                        Planning next move...
+                    </div>
+                </div>
+            </div>
+
+            <div class="message" id="message-log">
+                <div class="message-line">Combat begins!</div>
+            </div>
+
+            <div class="hand" id="hand"></div>
+
+            <div class="controls">
+                <button class="btn" id="end-turn-btn">End Turn</button>
+            </div>
+        </div>
+
+        <div id="rewards-screen" style="display: none;">
+            <div class="rewards">
+                <h2>Victory!</h2>
+                <p>Choose a card to add to your deck:</p>
+                <div class="reward-cards" id="reward-cards"></div>
+                <button class="btn" onclick="skipReward()">Skip</button>
+            </div>
+        </div>
+
+        <div id="game-over-screen" style="display: none;">
+            <div class="game-over">
+                <h2>DEFEATED</h2>
+                <p>You reached floor <span id="final-floor">1</span></p>
+                <button class="btn" onclick="location.reload()">Try Again</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="game.js"></script>
+</body>
+</html>
